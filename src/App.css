@@ -198,6 +198,18 @@ h3 {
   color: #71717a;
 }
 
+.voice-badge {
+  display: inline-flex;
+  width: fit-content;
+  margin: 12px auto 0;
+  border-radius: 999px;
+  padding: 8px 12px;
+  color: #075985;
+  background: #e0f2fe;
+  font-size: 14px;
+  font-weight: 950;
+}
+
 .content-panel {
   margin-top: 26px;
   padding: clamp(24px, 4vw, 44px);
@@ -365,6 +377,280 @@ h3 {
   background: #f3e8ff;
 }
 
+.clock-zone {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+  border: 1px solid rgba(14, 165, 233, 0.2);
+  border-radius: 28px;
+  padding: 22px;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(250, 204, 21, 0.28), transparent 12rem),
+    linear-gradient(135deg, #ecfeff, #ffffff);
+}
+
+.analog-clock {
+  position: relative;
+  display: grid;
+  width: min(320px, 72vw);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 14px solid #ffffff;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #ffffff 0 36%, #eefbff 37% 61%, #dff7ff 62% 77%, #bfdbfe 78% 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(14, 165, 233, 0.18),
+    0 24px 50px rgba(14, 165, 233, 0.18);
+}
+
+.analog-clock::before {
+  content: "o'clock";
+  position: absolute;
+  bottom: 92px;
+  z-index: 1;
+  border-radius: 999px;
+  padding: 5px 10px;
+  color: #64748b;
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  font-weight: 950;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.clock-tick {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(2, 132, 199, 0.28);
+  transform-origin: center center;
+}
+
+.clock-tick.hour-tick {
+  width: 4px;
+  height: 14px;
+  background: rgba(109, 40, 217, 0.42);
+}
+
+.clock-number {
+  position: absolute;
+  color: #075985;
+  font-size: 24px;
+  font-weight: 950;
+}
+
+.clock-hand {
+  position: absolute;
+  bottom: 50%;
+  left: calc(50% - 4px);
+  width: 8px;
+  border-radius: 999px;
+  transform-origin: bottom center;
+}
+
+.hour-hand {
+  height: 78px;
+  z-index: 2;
+  background: #6d28d9;
+}
+
+.minute-hand {
+  height: 108px;
+  z-index: 2;
+  background: #0284c7;
+}
+
+.clock-center {
+  position: absolute;
+  width: 22px;
+  aspect-ratio: 1;
+  border: 4px solid white;
+  border-radius: 50%;
+  background: #ef476f;
+  box-shadow: 0 5px 12px rgba(239, 71, 111, 0.3);
+  z-index: 3;
+}
+
+.clock-controls {
+  display: grid;
+  gap: 16px;
+}
+
+.clock-controls label {
+  display: grid;
+  gap: 8px;
+  color: #475569;
+  font-size: 18px;
+  font-weight: 950;
+}
+
+.clock-controls input[type='range'] {
+  width: 100%;
+  accent-color: #007aff;
+}
+
+.clock-controls strong {
+  color: #17151f;
+  font-size: 28px;
+}
+
+.period-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.routine-visual-strip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid rgba(125, 92, 210, 0.2);
+  border-radius: 24px;
+  padding: 16px;
+  background: #ffffff;
+}
+
+.routine-icon {
+  display: grid;
+  width: 86px;
+  min-width: 86px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 24px;
+  color: #17151f;
+  background: linear-gradient(135deg, #dbeafe, #fef3c7);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.72);
+}
+
+.routine-icon span {
+  max-width: 72px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 950;
+  line-height: 1;
+}
+
+.routine-visual-strip strong {
+  display: block;
+  color: #17151f;
+  font-size: 26px;
+}
+
+.routine-visual-strip p {
+  color: #64748b;
+}
+
+.routine-wake,
+.routine-breakfast,
+.routine-school {
+  background: linear-gradient(135deg, #fde68a, #bfdbfe);
+}
+
+.routine-brush,
+.routine-shower {
+  background: linear-gradient(135deg, #bae6fd, #dcfce7);
+}
+
+.routine-homework,
+.routine-dressed {
+  background: linear-gradient(135deg, #ddd6fe, #ffffff);
+}
+
+.routine-play,
+.routine-watch {
+  background: linear-gradient(135deg, #fbcfe8, #bbf7d0);
+}
+
+.routine-dinner,
+.routine-bed {
+  background: linear-gradient(135deg, #c7d2fe, #f5d0fe);
+}
+
+.clock-guide {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.9fr) minmax(0, 1.3fr) minmax(220px, 0.8fr);
+  gap: 18px;
+  align-items: start;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 28px;
+  padding: 22px;
+  background: linear-gradient(135deg, #ffffff, #fff7ed);
+}
+
+.guide-intro h3 {
+  font-size: clamp(28px, 4vw, 42px);
+}
+
+.guide-intro p,
+.guide-examples p {
+  color: #475569;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.guide-intro strong {
+  color: #17151f;
+}
+
+.guide-map {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.guide-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: center;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 16px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.74);
+}
+
+.guide-item span {
+  display: grid;
+  width: 24px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 999px;
+  color: white;
+  font-size: 12px;
+  font-weight: 950;
+}
+
+.guide-item strong {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.guide-item small {
+  grid-column: 2;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 850;
+}
+
+.guide-examples {
+  display: grid;
+  gap: 8px;
+  border-radius: 22px;
+  padding: 16px;
+  background: #fef3c7;
+}
+
+.guide-examples strong {
+  color: #713f12;
+  font-size: 22px;
+}
+
 .activity-actions,
 .answer-grid {
   display: flex;
@@ -528,6 +814,33 @@ h3 {
   line-height: 1.05;
 }
 
+.certificate-card {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  border: 2px solid rgba(245, 158, 11, 0.38);
+  border-radius: 28px;
+  padding: 28px;
+  text-align: center;
+  color: #713f12;
+  background:
+    linear-gradient(135deg, rgba(254, 243, 199, 0.96), rgba(255, 255, 255, 0.96)),
+    #fef3c7;
+}
+
+.certificate-card strong {
+  color: #17151f;
+  font-size: clamp(34px, 6vw, 62px);
+  line-height: 1;
+}
+
+.certificate-card span,
+.certificate-card p {
+  color: #713f12;
+  font-size: 22px;
+  font-weight: 900;
+}
+
 @media (max-width: 900px) {
   .app-shell {
     padding: 14px;
@@ -561,6 +874,22 @@ h3 {
   }
 
   .mission-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .clock-zone {
+    grid-template-columns: 1fr;
+  }
+
+  .analog-clock {
+    margin: 0 auto;
+  }
+
+  .clock-guide {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-map {
     grid-template-columns: 1fr;
   }
 }
