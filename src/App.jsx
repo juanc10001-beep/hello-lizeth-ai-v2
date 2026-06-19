@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   alphabet,
   conversationMissions,
@@ -24,6 +24,11 @@ function App() {
   const [activeMissionId, setActiveMissionId] = useState(null)
   const [missionTurnIndex, setMissionTurnIndex] = useState(0)
   const [completedMissionIds, setCompletedMissionIds] = useState([])
+  const [clockHour, setClockHour] = useState(6)
+  const [clockMinute, setClockMinute] = useState(0)
+  const [clockPeriod, setClockPeriod] = useState('a.m.')
+  const [autoClock, setAutoClock] = useState(false)
+  const [voiceMode, setVoiceMode] = useState('Browser voice')
 
   const displayName = studentName || 'friend'
   const completedTopics = useMemo(
@@ -41,6 +46,31 @@ function App() {
   const isTopicCompleted = activeTopicId
     ? completedTopicIds.includes(activeTopicId)
     : false
+  const completedTopicMissions = completedMissionIds.filter((id) =>
+    topicMissions.some((mission) => mission.id === id),
+  ).length
+
+  useEffect(() => {
+    if (!activeActivity?.clockTime) return
+    const parsed = parseTime(activeActivity.clockTime)
+    setClockHour(parsed.hour)
+    setClockMinute(parsed.minute)
+    setClockPeriod(parsed.period)
+  }, [activeActivity])
+
+  useEffect(() => {
+    if (!autoClock) return undefined
+    const timer = window.setInterval(() => {
+      setClockMinute((current) => {
+        const nextMinute = (current + 5) % 60
+        if (nextMinute === 0) {
+          setClockHour((hour) => (hour === 12 ? 1 : hour + 1))
+        }
+        return nextMinute
+      })
+    }, 900)
+    return () => window.clearInterval(timer)
+  }, [autoClock])
 
   function addLetter(letter) {
     setDraftName((current) => `${current}${letter}`.slice(0, 14))
@@ -61,12 +91,36 @@ function App() {
     speak(`Hello ${formattedName}. Welcome to Hello Lizeth dot ai.`)
   }
 
-  function speak(text) {
+  async function speak(text) {
+    const cleanText = personalize(text)
+
+    try {
+      const response = await fetch('/api/speech', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: cleanText }),
+      })
+
+      if (response.ok) {
+        window.speechSynthesis?.cancel()
+        const audioBlob = await response.blob()
+        const audioUrl = URL.createObjectURL(audioBlob)
+        const audio = new Audio(audioUrl)
+        setVoiceMode('Natural voice')
+        audio.onended = () => URL.revokeObjectURL(audioUrl)
+        await audio.play()
+        return
+      }
+    } catch {
+      setVoiceMode('Browser voice')
+    }
+
     if (!('speechSynthesis' in window)) return
     window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(personalize(text))
+    const utterance = new SpeechSynthesisUtterance(cleanText)
     utterance.lang = 'en-US'
-    utterance.rate = 0.85
+    utterance.rate = 0.75
+    setVoiceMode('Browser voice')
     window.speechSynthesis.speak(utterance)
   }
 
@@ -120,6 +174,20 @@ function App() {
     setFeedback('Try again, you can do it.')
     setAnswerState('incorrect')
     speak('Try again, you can do it.')
+  }
+
+  function parseTime(time) {
+    const [clock, period = 'a.m.'] = time.split(' ')
+    const [hour, minute] = clock.split(':').map(Number)
+    return { hour, minute, period }
+  }
+
+  function formatClockTime() {
+    return `${clockHour}:${String(clockMinute).padStart(2, '0')} ${clockPeriod}`
+  }
+
+  function checkClockAnswer() {
+    answerActivity(formatClockTime())
   }
 
   function submitWritingAnswer() {
@@ -314,6 +382,29 @@ function App() {
             <p>{activeTopic.support}</p>
             {activeActivity.hint && <p className="hint-text">Hint: {activeActivity.hint}</p>}
 
+            {activeActivity.type === 'Clock' && (
+              <AnalogClock
+                autoClock={autoClock}
+                clockHour={clockHour}
+                clockMinute={clockMinute}
+                clockPeriod={clockPeriod}
+                setAutoClock={setAutoClock}
+                setClockHour={setClockHour}
+                setClockMinute={setClockMinute}
+                setClockPeriod={setClockPeriod}
+              />
+            )}
+
+            {activeActivity.type === 'Clock' && <ClockReadingGuide />}
+
+            {activeTopicId === 'daily-routines' && (
+              <RoutineVisuals
+                answer={activeActivity.answer}
+                clockTime={activeActivity.clockTime}
+                prompt={activeActivity.prompt}
+              />
+            )}
+
             <div className="activity-actions">
               <button onClick={() => speak(activeActivity.say)} type="button">
                 Listen
@@ -332,7 +423,14 @@ function App() {
               </button>
             </div>
 
-            {activeActivity.type === 'Writing' ? (
+            {activeActivity.type === 'Clock' && activeActivity.mode === 'move' ? (
+              <div className="writing-box">
+                <input aria-label="Selected clock time" readOnly value={formatClockTime()} />
+                <button onClick={checkClockAnswer} type="button">
+                  Check clock
+                </button>
+              </div>
+            ) : activeActivity.type === 'Writing' ? (
               <div className="writing-box">
                 <input
                   aria-label="Writing answer"
@@ -380,10 +478,7 @@ function App() {
                   <h2>Practice real situations</h2>
                 </div>
                 <p>
-                  {completedMissionIds.filter((id) =>
-                    topicMissions.some((mission) => mission.id === id),
-                  ).length}{' '}
-                  of {topicMissions.length} completed
+                  {completedTopicMissions} of {topicMissions.length} completed
                 </p>
               </div>
 
@@ -411,6 +506,15 @@ function App() {
           <aside className="mini-memory">
             You completed {completedActivities.length} activities and {completedMissionIds.length} missions today.
           </aside>
+
+          {activeTopic?.champion && completedTopicMissions === topicMissions.length && (
+            <section className="certificate-card">
+              <strong>Congratulations, {displayName}!</strong>
+              <span>You completed {activeTopic.title}.</span>
+              <p>🏆 {activeTopic.champion}</p>
+              <p>{stars} stars earned · {completedTopicMissions} missions completed</p>
+            </section>
+          )}
         </section>
       )}
 
@@ -438,6 +542,7 @@ function App() {
             <div>
               <strong>Hi {displayName}!</strong>
               <p>Vamos a practicar juntas. I am with you.</p>
+              <span className="voice-badge">{voiceMode}</span>
             </div>
             <button onClick={() => speak(`Hi ${displayName}. Let's practice together.`)} type="button">
               Listen
@@ -511,6 +616,183 @@ function App() {
         </section>
       )}
     </main>
+  )
+}
+
+const routineVisuals = [
+  { key: 'wake', label: 'Wake up', mark: '6' },
+  { key: 'brush', label: 'Brush teeth', mark: 'Teeth' },
+  { key: 'shower', label: 'Shower', mark: 'Water' },
+  { key: 'dressed', label: 'Get dressed', mark: 'Shirt' },
+  { key: 'breakfast', label: 'Breakfast', mark: 'Food' },
+  { key: 'school', label: 'School', mark: 'ABC' },
+  { key: 'lunch', label: 'Lunch', mark: 'Noon' },
+  { key: 'homework', label: 'Homework', mark: 'Book' },
+  { key: 'play', label: 'Play', mark: 'Fun' },
+  { key: 'dinner', label: 'Dinner', mark: '6' },
+  { key: 'watch', label: 'Watch TV', mark: 'TV' },
+  { key: 'bed', label: 'Go to bed', mark: 'Moon' },
+]
+
+function RoutineVisuals({ answer, clockTime, prompt }) {
+  const source = `${answer || ''} ${prompt || ''}`.toLowerCase()
+  const selected =
+    routineVisuals.find((item) => source.includes(item.key)) ||
+    routineVisuals.find((item) => source.includes('teeth') && item.key === 'brush') ||
+    routineVisuals.find((item) => source.includes('go to bed') && item.key === 'bed') ||
+    routineVisuals.find((item) => source.includes('tv') && item.key === 'watch') ||
+    routineVisuals[0]
+
+  return (
+    <div className="routine-visual-strip" aria-label="Routine visual support">
+      <div className={`routine-icon routine-${selected.key}`}>
+        <span>{selected.mark}</span>
+      </div>
+      <div>
+        <strong>{selected.label}</strong>
+        <p>{clockTime || 'Daily routine'}</p>
+      </div>
+    </div>
+  )
+}
+
+const clockGuideItems = [
+  { label: "o'clock", example: "It's 12:00.", color: '#ef4444' },
+  { label: 'five past', example: "It's 12:05.", color: '#f97316' },
+  { label: 'ten past', example: "It's 1:10.", color: '#f59e0b' },
+  { label: 'quarter past', example: "It's 3:15.", color: '#eab308' },
+  { label: 'twenty past', example: "It's 4:20.", color: '#22c55e' },
+  { label: 'twenty-five past', example: "It's 5:25.", color: '#0ea5e9' },
+  { label: 'half past', example: "It's 6:30.", color: '#7c3aed' },
+  { label: 'twenty-five to', example: "It's 7:35.", color: '#ec4899' },
+  { label: 'twenty to', example: "It's 8:40.", color: '#ef4444' },
+  { label: 'quarter to', example: "It's 9:45.", color: '#f97316' },
+  { label: 'ten to', example: "It's 10:50.", color: '#eab308' },
+  { label: 'five to', example: "It's 11:55.", color: '#16a34a' },
+]
+
+function ClockReadingGuide() {
+  return (
+    <section className="clock-guide" aria-label="How to read an analog clock">
+      <div className="guide-intro">
+        <span className="eyebrow">What time is it?</span>
+        <h3>How to read the clock</h3>
+        <p>
+          The short hand shows the hour. The long hand shows the minutes.
+          From 12 to 6 we say <strong>past</strong>. From 6 to 12 we say <strong>to</strong>.
+        </p>
+      </div>
+
+      <div className="guide-map">
+        {clockGuideItems.map((item, index) => (
+          <div className="guide-item" key={item.label}>
+            <span style={{ background: item.color }}>{index === 0 ? 12 : index}</span>
+            <strong style={{ color: item.color }}>{item.label}</strong>
+            <small>{item.example}</small>
+          </div>
+        ))}
+      </div>
+
+      <div className="guide-examples">
+        <strong>Examples</strong>
+        <p>2:00 - It's two o'clock.</p>
+        <p>2:15 - It's quarter past two.</p>
+        <p>2:30 - It's half past two.</p>
+        <p>2:45 - It's quarter to three.</p>
+      </div>
+    </section>
+  )
+}
+
+function AnalogClock({
+  autoClock,
+  clockHour,
+  clockMinute,
+  clockPeriod,
+  setAutoClock,
+  setClockHour,
+  setClockMinute,
+  setClockPeriod,
+}) {
+  const hourRotation = ((clockHour % 12) + clockMinute / 60) * 30
+  const minuteRotation = clockMinute * 6
+  const numbers = Array.from({ length: 12 }, (_, index) => index + 1)
+  const ticks = Array.from({ length: 60 }, (_, index) => index)
+
+  return (
+    <section className="clock-zone" aria-label="Interactive clock">
+      <div className="analog-clock">
+        {ticks.map((tick) => (
+          <span
+            className={tick % 5 === 0 ? 'clock-tick hour-tick' : 'clock-tick'}
+            key={tick}
+            style={{ transform: `rotate(${tick * 6}deg) translateY(-136px)` }}
+          />
+        ))}
+        {numbers.map((number) => {
+          const angle = number * 30
+          return (
+            <span
+              className="clock-number"
+              key={number}
+              style={{
+                transform: `rotate(${angle}deg) translateY(-116px) rotate(-${angle}deg)`,
+              }}
+            >
+              {number}
+            </span>
+          )
+        })}
+        <span className="clock-hand hour-hand" style={{ transform: `rotate(${hourRotation}deg)` }} />
+        <span className="clock-hand minute-hand" style={{ transform: `rotate(${minuteRotation}deg)` }} />
+        <span className="clock-center" />
+      </div>
+
+      <div className="clock-controls">
+        <label>
+          Hour
+          <input
+            max="12"
+            min="1"
+            onChange={(event) => setClockHour(Number(event.target.value))}
+            type="range"
+            value={clockHour}
+          />
+          <strong>{clockHour}</strong>
+        </label>
+        <label>
+          Minutes
+          <input
+            max="55"
+            min="0"
+            onChange={(event) => setClockMinute(Number(event.target.value))}
+            step="5"
+            type="range"
+            value={clockMinute}
+          />
+          <strong>{String(clockMinute).padStart(2, '0')}</strong>
+        </label>
+        <div className="period-controls">
+          <button
+            className={clockPeriod === 'a.m.' ? 'active' : 'secondary'}
+            onClick={() => setClockPeriod('a.m.')}
+            type="button"
+          >
+            a.m.
+          </button>
+          <button
+            className={clockPeriod === 'p.m.' ? 'active' : 'secondary'}
+            onClick={() => setClockPeriod('p.m.')}
+            type="button"
+          >
+            p.m.
+          </button>
+          <button className="secondary" onClick={() => setAutoClock((current) => !current)} type="button">
+            {autoClock ? 'Stop clock' : 'Auto clock'}
+          </button>
+        </div>
+      </div>
+    </section>
   )
 }
 
